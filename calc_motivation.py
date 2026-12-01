@@ -89,6 +89,15 @@ NON_PAID_WORK_SOURCE_RE = re.compile(r"^\s*(пуш|опционы\s*$|defi upgra
 NON_PAID_WORK_SOURCE_SINCE = {
     "defi upgrade": int(datetime.datetime(2026, 9, 24, tzinfo=datetime.timezone(datetime.timedelta(hours=3))).timestamp()),  # upgrade_24092026
 }
+# Дополнительные рабочие источники non-paid (точные названия) и с какой даты закрытия они действуют.
+_NOV_2026 = int(datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone(datetime.timedelta(hours=3))).timestamp())
+NON_PAID_WORK_SOURCES_EXTRA = {
+    "ютуб. максим":              _NOV_2026,
+    "чп. 2026. улица. зрители":  _NOV_2026,
+    "чп. 2026. предоплата":      _NOV_2026,
+    "чп. 2026. оплата":          _NOV_2026,
+    "чп. рассылка 16.11":        _NOV_2026,
+}
 # Месяцы, где засчитываются только перечисленные пуши (сравнение без учёта регистра).
 # Август 2026: «Пуш мг» и «Пуш мг_2907» — июльские пуши, до вступления договорённостей.
 NON_PAID_WORK_SOURCE_ONLY = {
@@ -314,6 +323,9 @@ def non_paid_reason(lead: dict, month_str: str) -> str | None:
     if src in NON_PAID_SOURCES:
         return f"utm_source: {src}"
     work = get_field_value(lead, WORK_SOURCE_FIELD)
+    extra_since = NON_PAID_WORK_SOURCES_EXTRA.get(work.strip().lower())
+    if extra_since is not None:
+        return f"Рабочий источник: {work}" if (lead.get("closed_at") or 0) >= extra_since else None
     if not NON_PAID_WORK_SOURCE_RE.match(work):
         return None
     allowed = NON_PAID_WORK_SOURCE_ONLY.get(month_str)
